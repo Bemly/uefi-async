@@ -25,17 +25,17 @@ readme = "README.md"
 
 [workspace.dependencies]
 crossbeam = { version = "0.8.4", default-features = false }
-darling = "0.23.0"
+darling = "0.24.1"
 futures-concurrency = { version = "7.7.1", default-features = false }
 nblfq = "0.1.0"
 num_enum = { version = "0.7.5", default-features = false }
 pin-project = "1.1.10"
 proc-macro2 = "1.0"
 quote = "1.0"
-spin = "0.10.0"
+spin = "0.12.3"
 st3 = "0.4.1"
 static_cell = "2.1.1"
-syn = "2.0"
-talc = { version = "4.4.3", default-features = false }
-uefi = "0.41.0"
+syn = "3.0.14"
+talc = { version = "4.4.3", default-features = false } # TODO : cleanly upgrade to 5.X
+uefi = "0.42.0"
 uefi-async = { path = "async" }
