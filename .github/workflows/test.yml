@@ -1,0 +1,173 @@
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  compile:
+    name: Check (x86_64-unknown-uefi, all features)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-uefi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo check uefi-async
+        run: cargo check -p uefi-async --all-features --target x86_64-unknown-uefi
+
+      - name: cargo check testy
+        run: cargo check --manifest-path testy/Cargo.toml --target x86_64-unknown-uefi
+
+  host-tests:
+    name: Host tests + doctests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo test
+        run: |
+          T="$(rustc -vV | sed -n 's/^host: //p')"
+          cargo test -p uefi-async --target "$T" --features nano-alloc,alloc,static
+
+  qemu-selftest:
+    name: QEMU selftest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-uefi
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install QEMU and OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf
+
+      - name: Build testy
+        run: |
+          cargo build --release --manifest-path testy/Cargo.toml --target x86_64-unknown-uefi
+
+      - name: Run selftest in QEMU
+        run: |
+          set -euo pipefail
+
+          find_ovmf() {
+            for f in "$@"; do
+              if [ -f "$f" ]; then
+                echo "$f"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          find_bin() {
+            for f in "$@"; do
+              if [ -f "$f" ]; then
+                echo "$f"
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          echo "--- build artifacts ---"
+          ls -la target/x86_64-unknown-uefi/release/ 2>/dev/null || true
+          ls -la testy/target/x86_64-unknown-uefi/release/ 2>/dev/null || true
+
+          BIN="$(find_bin \
+            target/x86_64-unknown-uefi/release/my-testy.efi \
+            target/x86_64-unknown-uefi/release/mytesty.efi \
+            testy/target/x86_64-unknown-uefi/release/my-testy.efi \
+            testy/target/x86_64-unknown-uefi/release/mytesty.efi)"
+          echo "BIN=$BIN"
+
+          mkdir -p esp/EFI/BOOT
+          cp "$BIN" esp/EFI/BOOT/BOOTX64.EFI
+          rm -f serial.log
+
+          echo "--- OVMF files ---"
+          ls -la /usr/share/OVMF/ 2>/dev/null || true
+          ls -la /usr/share/ovmf/ 2>/dev/null || true
+          ls -la /usr/share/edk2/x64/ 2>/dev/null || true
+          ls -la /usr/share/edk2/ovmf/ 2>/dev/null || true
+
+          OVMF_CODE="$(find_ovmf \
+            /usr/share/OVMF/OVMF_CODE_4M.fd \
+            /usr/share/OVMF/OVMF_CODE.fd \
+            /usr/share/edk2/x64/OVMF_CODE.4m.fd \
+            /usr/share/edk2/x64/OVMF_CODE.fd \
+            /usr/share/edk2/ovmf/OVMF_CODE.fd)"
+          OVMF_VARS="$(find_ovmf \
+            /usr/share/OVMF/OVMF_VARS_4M.fd \
+            /usr/share/OVMF/OVMF_VARS.fd \
+            /usr/share/edk2/x64/OVMF_VARS.4m.fd \
+            /usr/share/edk2/x64/OVMF_VARS.fd \
+            /usr/share/edk2/ovmf/OVMF_VARS.fd)"
+
+          echo "OVMF_CODE=$OVMF_CODE"
+          echo "OVMF_VARS=$OVMF_VARS"
+          cp "$OVMF_VARS" ovmf_vars.fd
+
+          qemu-system-x86_64 \
+            -machine q35 \
+            -m 1G \
+            -smp 4 \
+            -display none \
+            -vga none \
+            -monitor none \
+            -serial file:serial.log \
+            -no-reboot \
+            -net none \
+            -drive if=pflash,format=raw,readonly=on,file="$OVMF_CODE" \
+            -drive if=pflash,format=raw,file=ovmf_vars.fd \
+            -drive format=raw,file=fat:rw:esp &
+          QEMU_PID=$!
+
+          for _ in $(seq 1 90); do
+            if grep -q "SELFTEST PASS" serial.log 2>/dev/null; then
+              kill "$QEMU_PID" 2>/dev/null || true
+              wait "$QEMU_PID" 2>/dev/null || true
+              echo "SELFTEST PASS"
+              exit 0
+            fi
+            kill -0 "$QEMU_PID" 2>/dev/null || break
+            sleep 1
+          done
+
+          kill "$QEMU_PID" 2>/dev/null || true
+          wait "$QEMU_PID" 2>/dev/null || true
+
+          echo "SELFTEST PASS not found. Serial log follows:"
+          echo "----------------------------------------"
+          if [ -f serial.log ]; then
+            cat -v serial.log
+          else
+            echo "(serial.log was not created)"
+          fi
+          echo "----------------------------------------"
+          exit 1
+
+      - name: Upload serial log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: serial-log
+          path: serial.log
+          if-no-files-found: ignore
