@@ -15,10 +15,10 @@ readme.workspace = true
 proc-macro = true
 
 [dependencies]
-syn = { version = "2.0", features = ["full", "visit"] }
-quote = "1.0"
-proc-macro2 = "1.0"
-darling = "0.23.0"
+syn = { workspace = true, features = ["full", "visit"] }
+quote = { workspace = true }
+proc-macro2 = { workspace = true }
+darling = { workspace = true }
 
 [package.metadata.docs.rs]
 default-target = "x86_64-unknown-uefi"
