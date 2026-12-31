@@ -328,7 +328,7 @@
 //! --------------------------------
 //! License
 //! --------------------------------
-//! MIT or Apache-2.0.
+//! Mozilla Public License 2.0 (MPL-2.0).
 
 #![warn(unreachable_pub)]
 //! host 单测（`cargo test`）时用 std 跑纯逻辑；UEFI 目标保持 no_std。

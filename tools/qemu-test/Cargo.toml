@@ -3,6 +3,7 @@ name = "qemu-test"
 version = "0.1.0"
 edition = "2021"
 description = "QEMU 黑盒冒烟：起真 UEFI 跑 testy 自测，断言串口 SELFTEST 标记"
+license = "MPL-2.0"
 
 # 轮子结论（隔壁 uefi-player 同款做法）：
 # - 不引 clap/regex 等：参数就 --case/--keep 几个，手写解析足够；

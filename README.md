@@ -394,6 +394,6 @@ Let's make UEFI Great Again!
 --------------------------------
 License
 --------------------------------
-MIT or Apache-2.0.
+Mozilla Public License 2.0 (MPL-2.0).
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
