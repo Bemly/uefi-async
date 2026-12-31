@@ -22,21 +22,21 @@ global-allocator = [ "uefi/alloc", "talc" ]
 [dependencies]
 
 # always enable
-uefi = "0.41.0"
+uefi = { workspace = true }
 uefi-async-macros = { version = "26.10", path = "../macros" }
-crossbeam = { version = "0.8.4", default-features = false }
-futures-concurrency = { version = "7.7.1", default-features = false }
-pin-project = "1.1.10"
+crossbeam = { workspace = true }
+futures-concurrency = { workspace = true }
+pin-project = { workspace = true }
 
 # no-alloc
-static_cell = { version = "2.1.1", optional = true }
-num_enum = { version = "0.7.5", optional = true, default-features = false, features = [ "complex-expressions" ] }
-nblfq = { version = "0.1.0", optional = true }
+static_cell = { workspace = true, optional = true }
+num_enum = { workspace = true, features = ["complex-expressions"], optional = true }
+nblfq = { workspace = true, optional = true }
 
 # alloc
-st3 = { version = "0.4.1", optional = true }
-talc = { version = "4.4.3", optional = true, default-features = false, features = ["lock_api"] }
-spin = { version = "0.10.0", features = ["lock_api"] }
+st3 = { workspace = true, optional = true }
+talc = { workspace = true, features = ["lock_api"], optional = true }
+spin = { workspace = true, features = ["lock_api"] }
 
 [package.metadata.docs.rs]
 default-target = "x86_64-unknown-uefi"
