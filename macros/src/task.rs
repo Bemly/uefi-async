@@ -30,7 +30,7 @@ pub fn task(attr: TokenStream, item: TokenStream) -> TokenStream {
 
     let generics = &f.sig.generics;
     let where_clause = &f.sig.generics.where_clause;
-    let unsafety = &f.sig.unsafety;
+    let safety = &f.sig.safety; // TODO: Parse all possible paths
     let visibility = &f.vis;
     let task_outer_attrs = &f.attrs;
 
@@ -57,7 +57,7 @@ pub fn task(attr: TokenStream, item: TokenStream) -> TokenStream {
         #task_inner_function
         // SAFETY: All the preconditions to `#task_ident` apply to
         //         all contexts `#task_inner_ident` is called in
-        #unsafety {
+        #safety {
             #task_inner_function_ident(#(#full_args,)*)
         }
     };
@@ -118,7 +118,7 @@ pub fn task(attr: TokenStream, item: TokenStream) -> TokenStream {
         #task_inner
 
         #(#task_outer_attrs)*
-        #visibility #unsafety fn #task_ident #generics (#fargs) #where_clause{
+        #visibility #safety fn #task_ident #generics (#fargs) #where_clause{
             #task_outer_body
         }
     }
